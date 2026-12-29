@@ -37,11 +37,17 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setTheme(R.style.Theme_AutoTrade)
+        // The native login screen is the entry point; without a session the app UI is not opened.
+        if (SessionStore.read(this) == null) {
+            startActivity(Intent(this, LoginActivity::class.java))
+            finish()
+            return
+        }
         setContentView(R.layout.activity_main)
         webView = findViewById(R.id.webView)
         setupWebView()
-        // Always load the bundled UI, even after Android restores a killed process.
-        webView.loadUrl("file:///android_asset/www/index.html")
+        // Load the bundled app UI directly on the dashboard, never the public website.
+        webView.loadUrl("file:///android_asset/www/index.html#/dashboard")
     }
 
     private fun setupWebView() {
@@ -55,7 +61,7 @@ class MainActivity : AppCompatActivity() {
         settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
         settings.setSupportZoom(false)
         settings.textZoom = 100
-        settings.userAgentString = settings.userAgentString + " AutoTradeApp/1.0"
+        settings.userAgentString = settings.userAgentString + " AutoTradeApp/1.1"
 
         webView.setBackgroundColor(Color.parseColor("#05070d"))
         webView.overScrollMode = WebView.OVER_SCROLL_NEVER
@@ -98,7 +104,7 @@ class MainActivity : AppCompatActivity() {
                         addCategory(Intent.CATEGORY_OPENABLE)
                         type = "image/*"
                     }
-                    fileChooser.launch(Intent.createChooser(intent, "\u0627\u0646\u062a\u062e\u0627\u0628 \u0639\u06a9\u0633 \u062e\u0648\u062f\u0631\u0648"))
+                    fileChooser.launch(Intent.createChooser(intent, "انتخاب عکس خودرو"))
                     true
                 } catch (e: Exception) {
                     this@MainActivity.filePathCallback = null
@@ -127,6 +133,26 @@ class MainActivity : AppCompatActivity() {
                 runOnUiThread { webView.evaluateJavascript(js, null) }
             }.start()
         }
+
+        /** Session stored by the native login screen (JSON) for the bundled UI. */
+        @JavascriptInterface
+        fun getSession(): String = SessionStore.read(this@MainActivity) ?: ""
+
+        /** Called by the bundled UI when the dealer logs out: back to the native login screen. */
+        @JavascriptInterface
+        fun logout() {
+            SessionStore.clear(this@MainActivity)
+            runOnUiThread {
+                startActivity(Intent(this@MainActivity, LoginActivity::class.java))
+                finish()
+            }
+        }
+
+        /** Called when the server rejects the stored token (expired or revoked). */
+        @JavascriptInterface
+        fun sessionRejected() {
+            logout()
+        }
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
@@ -138,7 +164,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        webView.destroy()
+        if (::webView.isInitialized) {
+            webView.destroy()
+        }
         super.onDestroy()
     }
 }
