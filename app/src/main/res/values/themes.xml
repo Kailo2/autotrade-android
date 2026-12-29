@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.AutoTrade" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="android:statusBarColor">@color/at_bg</item>
+        <item name="android:navigationBarColor">@color/at_bg</item>
+        <item name="android:windowBackground">@color/at_bg</item>
+        <item name="colorPrimary">@color/at_accent</item>
+        <item name="colorPrimaryDark">@color/at_bg</item>
+        <item name="colorAccent">@color/at_accent</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="23">false</item>
+    </style>
+
+    <style name="Theme.AutoTrade.Splash" parent="Theme.AutoTrade">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+    </style>
+</resources>

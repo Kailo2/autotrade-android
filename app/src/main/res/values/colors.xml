@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same palette as the site: background #05070d, accent #35d7ff -->
+    <color name="at_bg">#05070D</color>
+    <color name="at_accent">#35D7FF</color>
+    <color name="ic_launcher_background">#05070D</color>
+</resources>
