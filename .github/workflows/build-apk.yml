@@ -32,6 +32,9 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Install Pillow
+        run: python3 -m pip install --quiet pillow
+
       # Pull the current UI (index.html, images) and fonts into build_site.
       - name: Fetch AutoTrade UI assets
         run: node tools/fetch-site.mjs build_site
@@ -39,10 +42,11 @@ jobs:
       - name: Prepare offline UI bundle
         run: node tools/prepare-assets.mjs
 
+      - name: Compress bundled car photos
+        run: python3 tools/compress_images.py
+
       - name: Generate launcher icons and splash
-        run: |
-          python3 -m pip install --quiet pillow
-          python3 tools/make_icons.py
+        run: python3 tools/make_icons.py
 
       - name: Ensure stable signing key
         run: |
@@ -82,12 +86,12 @@ jobs:
             AutoTrade-release.apk
           retention-days: 90
 
-      - name: Publish release v1.0.0
+      - name: Publish release v1.0.1
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: AutoTrade Android v1.0.0
-          body: Independent AutoTrade Android app (bundled UI, live API). Signed and installable.
+          tag_name: v1.0.1
+          name: AutoTrade Android v1.0.1
+          body: Independent AutoTrade Android app (bundled UI, live API). Compact images so the APK fits the 10 MB host limit. Signed and installable.
           files: |
             AutoTrade.apk
             AutoTrade-release.apk
