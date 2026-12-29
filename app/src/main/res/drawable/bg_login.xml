@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AutoTrade login background: deep navy base with two soft cyan/blue glows. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/at_bg" />
+    <item
+        android:width="900dp"
+        android:height="460dp"
+        android:gravity="top|center_horizontal">
+        <shape android:shape="oval">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="300dp"
+                android:startColor="#4A35D7FF"
+                android:centerColor="#1A35D7FF"
+                android:endColor="#0005070D" />
+        </shape>
+    </item>
+    <item
+        android:width="900dp"
+        android:height="380dp"
+        android:gravity="bottom|center_horizontal">
+        <shape android:shape="oval">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="260dp"
+                android:startColor="#3D2F7CFF"
+                android:centerColor="#142F7CFF"
+                android:endColor="#0005070D" />
+        </shape>
+    </item>
+</layer-list>
