@@ -1,6 +1,7 @@
 package com.autotrade.app
 
 import android.util.Base64
+import org.json.JSONObject
 import java.io.BufferedReader
 import java.net.HttpURLConnection
 import java.net.URL
@@ -17,6 +18,8 @@ import javax.crypto.spec.SecretKeySpec
  * https://autotrade.site.je.
  */
 object ApiClient {
+    const val BASE = "https://autotrade.site.je"
+
     private const val UA =
         "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 " +
             "(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 AutoTradeApp/1.0"
@@ -110,5 +113,24 @@ object ApiClient {
 
     fun encodeBase64(text: String): String {
         return Base64.encodeToString(text.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+    }
+
+    /** JSON POST to /api/... (used by the native login screen). */
+    fun postJson(path: String, body: JSONObject): Result {
+        val headers = mapOf(
+            "Content-Type" to "application/json; charset=utf-8",
+            "Accept" to "application/json"
+        )
+        return request("POST", BASE + path, headers, body.toString())
+    }
+
+    /** JSON GET to /api/... with an optional bearer token. */
+    fun getJson(path: String, token: String?): Result {
+        val headers = HashMap<String, String>()
+        headers["Accept"] = "application/json"
+        if (!token.isNullOrEmpty()) {
+            headers["Authorization"] = "Bearer $token"
+        }
+        return request("GET", BASE + path, headers, null)
     }
 }
