@@ -32,9 +32,6 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Install Pillow
-        run: python3 -m pip install --quiet pillow
-
       # Pull the current UI (index.html, images) and fonts into build_site.
       - name: Fetch AutoTrade UI assets
         run: node tools/fetch-site.mjs build_site
@@ -42,11 +39,20 @@ jobs:
       - name: Prepare offline UI bundle
         run: node tools/prepare-assets.mjs
 
-      - name: Compress bundled car photos
-        run: python3 tools/compress_images.py
+      # Vazirmatn TTFs for the native login screen (LoginActivity).
+      - name: Fetch native UI fonts
+        run: |
+          mkdir -p app/src/main/assets/fonts
+          for w in Regular Bold; do
+            curl -sSL --fail -o app/src/main/assets/fonts/Vazirmatn-$w.ttf \
+              https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/ttf/Vazirmatn-$w.ttf
+          done
+          ls -la app/src/main/assets/fonts
 
       - name: Generate launcher icons and splash
-        run: python3 tools/make_icons.py
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 tools/make_icons.py
 
       - name: Ensure stable signing key
         run: |
@@ -86,12 +92,16 @@ jobs:
             AutoTrade-release.apk
           retention-days: 90
 
-      - name: Publish release v1.0.1
+      - name: Publish release v1.1.0
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.1
-          name: AutoTrade Android v1.0.1
-          body: Independent AutoTrade Android app (bundled UI, live API). Compact images so the APK fits the 10 MB host limit. Signed and installable.
+          tag_name: v1.1.0
+          name: AutoTrade Android v1.1.0
+          body: |
+            AutoTrade Android 1.1.0
+            - Native first screen: login / signup with mobile number and OTP code (no website view).
+            - After login the bundled app UI opens directly on the dashboard.
+            - Live API at https://autotrade.site.je. Signed and installable.
           files: |
             AutoTrade.apk
             AutoTrade-release.apk

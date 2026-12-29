@@ -1,8 +1,8 @@
 // Builds app/src/main/assets/www from ./build_site:
-// - copies index.html, site.webmanifest, images, fonts
-// - skips car-*.png (converted to JPEG by tools/compress_images.py)
+// - copies index.html, images, fonts
 // - replaces the CDN font stylesheet with local @font-face rules
 // - injects the native bridge shim (AUTOTRADE_API_BASE + fetch -> AutoTradeNative)
+// - injects the app-shell bootstrap (native session -> web session, route guard, logout)
 import fs from 'fs';
 import path from 'path';
 
@@ -16,17 +16,11 @@ for (const dir of ['images', 'fonts']) {
   const dstDir = path.join(outDir, dir);
   fs.mkdirSync(dstDir, { recursive: true });
   for (const f of fs.readdirSync(srcDir)) {
-    if (dir === 'images' && /^car-\d+\.png$/.test(f)) continue;
     fs.copyFileSync(path.join(srcDir, f), path.join(dstDir, f));
   }
 }
-if (fs.existsSync(path.join(site, 'site.webmanifest'))) {
-  fs.copyFileSync(path.join(site, 'site.webmanifest'), path.join(outDir, 'site.webmanifest'));
-}
 
 let html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
-// Use the compact JPEG copies of the landing photos inside the APK.
-html = html.replace(/images\/car-(\d+)\.png/g, 'images/car-$1.jpg');
 
 const fontStyle = `<style>
     @font-face { font-family:'Vazirmatn'; src:url('fonts/Vazirmatn-Regular.woff2') format('woff2'); font-weight:400; font-style:normal; font-display:swap; }
@@ -92,6 +86,12 @@ const shim = `<script>
           }
         }).then(function (r) {
           var text = decode(r.b64);
+          // 401 means the native session was revoked/expired: notify the native side
+          // so the app returns to the login screen (the web layer also clears its session).
+          if (r.status === 401 && window.AutoTradeNative && window.__atNativeLoggedIn) {
+            window.__atNativeLoggedIn = false;
+            try { window.AutoTradeNative.sessionRejected(); } catch (e) {}
+          }
           if (typeof Response !== 'undefined') {
             return new Response(text, { status: r.status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
           }
@@ -105,6 +105,57 @@ const shim = `<script>
       if (origFetch) return origFetch(input, init);
       return Promise.reject(new TypeError('Failed to fetch'));
     };
+  })();
+
+  // AutoTrade Android app shell: the native login screen (LoginActivity) owns
+  // the session. This script seeds the web session from the native store,
+  // keeps the app on its dashboard route, and returns to the native login
+  // screen when the dealer logs out.
+  (function () {
+    if (!window.AutoTradeNative) return;
+    var SESSION_KEY = 'autotrade_session_v17';
+    function readNative() {
+      try { return window.AutoTradeNative.getSession() || ''; } catch (e) { return ''; }
+    }
+    var raw = readNative();
+    window.__atNativeLoggedIn = !!raw;
+    try {
+      if (raw) {
+        var s = JSON.parse(raw);
+        var d = s.dealer || {};
+        var sess = {
+          token: s.token || '',
+          dealerId: d.id || '',
+          ownerName: d.ownerName || '',
+          phone: d.phone || '',
+          nationalId: d.nationalId || '',
+          senfCode: d.senfCode || ''
+        };
+        localStorage.setItem(SESSION_KEY, JSON.stringify(sess));
+      }
+    } catch (e) {}
+    try {
+      var origRemove = Storage.prototype.removeItem;
+      Storage.prototype.removeItem = function (key) {
+        if (key === SESSION_KEY && raw) {
+          raw = '';
+          window.__atNativeLoggedIn = false;
+          try { window.AutoTradeNative.logout(); } catch (e) {}
+        }
+        return origRemove.apply(this, arguments);
+      };
+    } catch (e) {}
+    function forceRoute() {
+      var h = location.hash.replace(/^#/, '');
+      var onLoginScreen = (h === '' || h === '/' || h === '/login' || h === '/register');
+      if (raw && onLoginScreen) {
+        location.hash = '/dashboard';
+      } else if (!raw && !onLoginScreen) {
+        location.hash = '/login';
+      }
+    }
+    window.addEventListener('DOMContentLoaded', forceRoute);
+    window.addEventListener('hashchange', forceRoute);
   })();
 </script>`;
 
