@@ -32,12 +32,19 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Install Pillow
+        run: python3 -m pip install --quiet pillow
+
       # Pull the current UI (index.html, images) and fonts into build_site.
       - name: Fetch AutoTrade UI assets
         run: node tools/fetch-site.mjs build_site
 
       - name: Prepare offline UI bundle
         run: node tools/prepare-assets.mjs
+
+      # Keep the APK under the 10 MB host limit (car photos -> JPEG).
+      - name: Compress bundled car photos
+        run: python3 tools/compress_images.py
 
       # Vazirmatn TTFs for the native login screen (LoginActivity).
       - name: Fetch native UI fonts
@@ -50,9 +57,7 @@ jobs:
           ls -la app/src/main/assets/fonts
 
       - name: Generate launcher icons and splash
-        run: |
-          python3 -m pip install --quiet pillow
-          python3 tools/make_icons.py
+        run: python3 tools/make_icons.py
 
       - name: Ensure stable signing key
         run: |
