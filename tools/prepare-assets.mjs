@@ -1,5 +1,5 @@
 // Builds app/src/main/assets/www from ./build_site:
-// - copies index.html, images, fonts
+// - copies index.html, site.webmanifest, images, fonts
 // - replaces the CDN font stylesheet with local @font-face rules
 // - injects the native bridge shim (AUTOTRADE_API_BASE + fetch -> AutoTradeNative)
 import fs from 'fs';
@@ -17,6 +17,9 @@ for (const dir of ['images', 'fonts']) {
   for (const f of fs.readdirSync(srcDir)) {
     fs.copyFileSync(path.join(srcDir, f), path.join(dstDir, f));
   }
+}
+if (fs.existsSync(path.join(site, 'site.webmanifest'))) {
+  fs.copyFileSync(path.join(site, 'site.webmanifest'), path.join(outDir, 'site.webmanifest'));
 }
 
 let html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');

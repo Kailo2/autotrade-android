@@ -55,6 +55,7 @@ function save(rel, buf) {
 }
 
 save('index.html', await getBuffer(BASE + '/'));
+save('site.webmanifest', await getBuffer(BASE + '/site.webmanifest'));
 
 const files = [
   'images/logo.svg', 'images/favicon-32.png', 'images/apple-touch-icon.png',
