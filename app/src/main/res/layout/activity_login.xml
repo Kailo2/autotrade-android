@@ -18,6 +18,7 @@
         android:paddingRight="22dp"
         android:paddingBottom="26dp">
 
+        <!-- Brand -->
         <ImageView
             android:id="@+id/logoImage"
             android:layout_width="88dp"
@@ -45,6 +46,7 @@
             android:textColor="#8FA3BF"
             android:textSize="13sp" />
 
+        <!-- Main card -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -58,7 +60,7 @@
                 android:id="@+id/formTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="ورود به حساب نمایشگاه‌دار"
+                android:text="نمایشگاه‌دار هستید یا مشتری؟"
                 android:textColor="#FFFFFF"
                 android:textSize="19sp" />
 
@@ -68,16 +70,58 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:lineSpacingExtra="3dp"
-                android:text="شماره موبایل خود را وارد کنید تا کد تایید برایتان پیامک شود."
+                android:text="حساب و پنل هر گروه جداست. نوع حساب خود را انتخاب کنید."
                 android:textColor="#8FA3BF"
                 android:textSize="13sp" />
 
+            <!-- Step 0: role choice -->
+            <LinearLayout
+                android:id="@+id/stepRole"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:orientation="vertical">
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/roleDealerBtn"
+                    android:layout_width="match_parent"
+                    android:layout_height="72dp"
+                    android:background="@drawable/bg_btn_primary"
+                    android:stateListAnimator="@null"
+                    android:text="🏬  نمایشگاه‌دار هستم"
+                    android:textColor="#04121E"
+                    android:textSize="17sp" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/roleCustomerBtn"
+                    android:layout_width="match_parent"
+                    android:layout_height="72dp"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_card"
+                    android:stateListAnimator="@null"
+                    android:text="🛒  مشتری هستم"
+                    android:textColor="#35D7FF"
+                    android:textSize="17sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:gravity="center"
+                    android:lineSpacingExtra="3dp"
+                    android:text="ورود و ثبت‌نام نمایشگاه‌داران از پنل نمایشگاه‌دار و ورود و ثبت‌نام خریداران از پنل مشتری انجام می‌شود."
+                    android:textColor="#6F83A3"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- Step 1: mobile number -->
             <LinearLayout
                 android:id="@+id/stepPhone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="18dp"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:visibility="gone">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -129,6 +173,7 @@
                     android:textSize="16sp" />
             </LinearLayout>
 
+            <!-- Step 2: one-time code -->
             <LinearLayout
                 android:id="@+id/stepCode"
                 android:layout_width="match_parent"
@@ -162,18 +207,6 @@
                     android:textColor="#FFFFFF"
                     android:textColorHint="#3F5270"
                     android:textSize="24sp" />
-
-                <TextView
-                    android:id="@+id/testCodeNote"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:background="@drawable/bg_btn_ghost"
-                    android:lineSpacingExtra="2dp"
-                    android:padding="10dp"
-                    android:textColor="#9FE8FF"
-                    android:textSize="12.5sp"
-                    android:visibility="gone" />
 
                 <TextView
                     android:id="@+id/codeError"
@@ -224,6 +257,7 @@
                 </LinearLayout>
             </LinearLayout>
 
+            <!-- Step 3: signup form (dealer or customer) -->
             <LinearLayout
                 android:id="@+id/stepSignup"
                 android:layout_width="match_parent"
@@ -232,6 +266,7 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
+                <!-- Dealer signup -->
                 <LinearLayout
                     android:id="@+id/signupForm"
                     android:layout_width="match_parent"
@@ -291,7 +326,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:text="کد ملی"
+                        android:text="کد ملی مالک"
                         android:textColor="#C7D4E8"
                         android:textSize="13sp" />
 
@@ -303,7 +338,7 @@
                         android:background="@drawable/bg_input"
                         android:digits="0123456789۰۱۲۳۴۵۶۷۸۹"
                         android:gravity="start|center_vertical"
-                        android:imeOptions="actionNext"
+                        android:imeOptions="actionDone"
                         android:importantForAutofill="no"
                         android:inputType="number"
                         android:maxLength="10"
@@ -314,93 +349,6 @@
                         android:textColorHint="#4F6079"
                         android:textDirection="ltr"
                         android:textSize="15sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:text="شماره پروانه کسب"
-                        android:textColor="#C7D4E8"
-                        android:textSize="13sp" />
-
-                    <EditText
-                        android:id="@+id/senfCodeInput"
-                        android:layout_width="match_parent"
-                        android:layout_height="52dp"
-                        android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_input"
-                        android:digits="0123456789۰۱۲۳۴۵۶۷۸۹"
-                        android:gravity="start|center_vertical"
-                        android:imeOptions="actionNext"
-                        android:importantForAutofill="no"
-                        android:inputType="number"
-                        android:maxLength="12"
-                        android:maxLines="1"
-                        android:paddingLeft="16dp"
-                        android:paddingRight="16dp"
-                        android:textColor="#FFFFFF"
-                        android:textColorHint="#4F6079"
-                        android:textDirection="ltr"
-                        android:textSize="15sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:text="شهر"
-                        android:textColor="#C7D4E8"
-                        android:textSize="13sp" />
-
-                    <EditText
-                        android:id="@+id/cityInput"
-                        android:layout_width="match_parent"
-                        android:layout_height="52dp"
-                        android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_input"
-                        android:imeOptions="actionDone"
-                        android:importantForAutofill="no"
-                        android:inputType="text"
-                        android:maxLines="1"
-                        android:paddingLeft="16dp"
-                        android:paddingRight="16dp"
-                        android:text="مشهد"
-                        android:textColor="#FFFFFF"
-                        android:textColorHint="#4F6079"
-                        android:textSize="15sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:text="رسته پروانه کسب"
-                        android:textColor="#C7D4E8"
-                        android:textSize="13sp" />
-
-                    <RadioGroup
-                        android:id="@+id/categoryGroup"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:orientation="horizontal">
-
-                        <RadioButton
-                            android:id="@+id/rbShowroom"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:checked="true"
-                            android:text="نمایشگاه خودرو"
-                            android:textColor="#E5EDF8"
-                            android:textSize="13sp" />
-
-                        <RadioButton
-                            android:id="@+id/rbWholesale"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="12dp"
-                            android:text="پخش‌داری"
-                            android:textColor="#E5EDF8"
-                            android:textSize="13sp" />
-                    </RadioGroup>
 
                     <TextView
                         android:id="@+id/signupError"
@@ -420,6 +368,85 @@
                         android:background="@drawable/bg_btn_primary"
                         android:stateListAnimator="@null"
                         android:text="ثبت‌نام نمایشگاه"
+                        android:textColor="#04121E"
+                        android:textSize="16sp" />
+                </LinearLayout>
+
+                <!-- Customer signup -->
+                <LinearLayout
+                    android:id="@+id/customerSignupForm"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="نام و نام خانوادگی"
+                        android:textColor="#C7D4E8"
+                        android:textSize="13sp" />
+
+                    <EditText
+                        android:id="@+id/customerNameInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_input"
+                        android:hint="مثال: رضا محمدی"
+                        android:imeOptions="actionNext"
+                        android:importantForAutofill="no"
+                        android:inputType="textPersonName"
+                        android:maxLines="1"
+                        android:paddingLeft="16dp"
+                        android:paddingRight="16dp"
+                        android:textColor="#FFFFFF"
+                        android:textColorHint="#4F6079"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="شهر (اختیاری)"
+                        android:textColor="#C7D4E8"
+                        android:textSize="13sp" />
+
+                    <EditText
+                        android:id="@+id/customerCityInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_input"
+                        android:hint="مثال: مشهد"
+                        android:imeOptions="actionDone"
+                        android:importantForAutofill="no"
+                        android:inputType="text"
+                        android:maxLines="1"
+                        android:paddingLeft="16dp"
+                        android:paddingRight="16dp"
+                        android:textColor="#FFFFFF"
+                        android:textColorHint="#4F6079"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:id="@+id/customerSignupError"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:lineSpacingExtra="2dp"
+                        android:textColor="#FF8A98"
+                        android:textSize="12.5sp"
+                        android:visibility="gone" />
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/submitCustomerSignupBtn"
+                        android:layout_width="match_parent"
+                        android:layout_height="54dp"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/bg_btn_primary"
+                        android:stateListAnimator="@null"
+                        android:text="ساخت حساب مشتری"
                         android:textColor="#04121E"
                         android:textSize="16sp" />
                 </LinearLayout>
@@ -452,6 +479,7 @@
                 </LinearLayout>
             </LinearLayout>
 
+            <!-- Switch login / signup -->
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
@@ -469,7 +497,7 @@
                     android:id="@+id/switchPrompt"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="حساب نمایشگاه‌دار ندارید؟"
+                    android:text="حساب ندارید؟"
                     android:textColor="#8FA3BF"
                     android:textSize="13sp" />
 
@@ -479,9 +507,25 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
                     android:padding="8dp"
-                    android:text="ثبت‌نام نمایشگاه"
+                    android:text="ثبت‌نام"
                     android:textColor="#35D7FF"
                     android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/changeRoleBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:padding="8dp"
+                    android:text="تغییر نوع حساب (نمایشگاه‌دار / مشتری)"
+                    android:textColor="#8FA3BF"
+                    android:textSize="12.5sp" />
             </LinearLayout>
         </LinearLayout>
 
