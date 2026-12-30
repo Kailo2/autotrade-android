@@ -116,8 +116,8 @@ const shim = `<script>
 
   // AutoTrade Android app shell: the native login screen (LoginActivity) owns
   // the session. This script seeds the web session from the native store,
-  // keeps the app on its dashboard route, and returns to the native login
-  // screen when the dealer logs out.
+  // keeps the app on its role home route, and returns to the native login
+  // screen when the user logs out.
   (function () {
     if (!window.AutoTradeNative) return;
     var SESSION_KEY = 'autotrade_session_v17';
@@ -129,15 +129,28 @@ const shim = `<script>
     try {
       if (raw) {
         var s = JSON.parse(raw);
-        var d = s.dealer || {};
-        var sess = {
-          token: s.token || '',
-          dealerId: d.id || '',
-          ownerName: d.ownerName || '',
-          phone: d.phone || '',
-          nationalId: d.nationalId || '',
-          senfCode: d.senfCode || ''
-        };
+        var sess;
+        if (s.role === 'customer') {
+          var c = s.customer || {};
+          sess = {
+            token: s.token || '',
+            role: 'customer',
+            customerId: c.id || '',
+            name: c.name || '',
+            phone: c.phone || '',
+            city: c.city || ''
+          };
+        } else {
+          var d = s.dealer || {};
+          sess = {
+            token: s.token || '',
+            role: 'dealer',
+            dealerId: d.id || '',
+            ownerName: d.ownerName || '',
+            phone: d.phone || '',
+            nationalId: d.nationalId || ''
+          };
+        }
         localStorage.setItem(SESSION_KEY, JSON.stringify(sess));
       }
     } catch (e) {}
@@ -152,11 +165,16 @@ const shim = `<script>
         return origRemove.apply(this, arguments);
       };
     } catch (e) {}
+    var role = 'dealer';
+    try { role = (JSON.parse(raw || '{}').role === 'customer') ? 'customer' : 'dealer'; } catch (e) {}
+    var homeRoute = role === 'customer' ? '/customer' : '/dashboard';
     function forceRoute() {
       var h = location.hash.replace(/^#/, '');
-      var onLoginScreen = (h === '' || h === '/' || h === '/login' || h === '/register');
-      if (raw && onLoginScreen) {
-        location.hash = '/dashboard';
+      var onLoginScreen = (h === '' || h === '/' || h === '/login' || h === '/login/dealer' || h === '/login/customer' || h === '/register' || h === '/register/dealer' || h === '/register/customer');
+      var onCustomerRoute = (h === '/customer' || h.indexOf('/customer/') === 0);
+      var onDealerRoute = (h === '/dashboard' || h === '/inventory' || h.indexOf('/inventory/') === 0 || h === '/marketplace' || h === '/cart' || h === '/profile');
+      if (raw && (onLoginScreen || (role === 'customer' && onDealerRoute) || (role === 'dealer' && onCustomerRoute))) {
+        location.hash = homeRoute;
       } else if (!raw && !onLoginScreen) {
         location.hash = '/login';
       }

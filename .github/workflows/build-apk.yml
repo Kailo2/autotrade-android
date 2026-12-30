@@ -97,15 +97,17 @@ jobs:
             AutoTrade-release.apk
           retention-days: 90
 
-      - name: Publish release v1.1.0
+      - name: Publish release v1.2.0
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.0
-          name: AutoTrade Android v1.1.0
+          tag_name: v1.2.0
+          name: AutoTrade Android v1.2.0
           body: |
-            AutoTrade Android 1.1.0
-            - Native first screen: login / signup with mobile number and OTP code (no website view).
-            - After login the bundled app UI opens directly on the dashboard.
+            AutoTrade Android 1.2.0
+            - First screen asks: showroom dealer or customer? Two fully separate accounts and panels.
+            - Mobile login/signup with a real SMS code from api.ir (no test code on screen).
+            - Customer panel shows only cars ticked "برای مشتری هم دیده شود" with all photos, details and seller contact.
+            - Dealer panel: tick/untick customer visibility for every car. No guild-license inquiry.
             - Live API at https://autotrade.site.je. Signed and installable.
           files: |
             AutoTrade.apk
