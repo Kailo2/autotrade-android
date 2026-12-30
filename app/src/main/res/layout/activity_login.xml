@@ -338,6 +338,73 @@
                         android:background="@drawable/bg_input"
                         android:digits="0123456789۰۱۲۳۴۵۶۷۸۹"
                         android:gravity="start|center_vertical"
+                        android:imeOptions="actionNext"
+                        android:importantForAutofill="no"
+                        android:inputType="number"
+                        android:maxLength="10"
+                        android:maxLines="1"
+                        android:paddingLeft="16dp"
+                        android:paddingRight="16dp"
+                        android:textColor="#FFFFFF"
+                        android:textColorHint="#4F6079"
+                        android:textDirection="ltr"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="کد اصناف (شناسه صنفی)"
+                        android:textColor="#C7D4E8"
+                        android:textSize="13sp" />
+
+                    <EditText
+                        android:id="@+id/senfCodeInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_input"
+                        android:digits="0123456789۰۱۲۳۴۵۶۷۸۹"
+                        android:gravity="start|center_vertical"
+                        android:hint="نمونه: ۱۲۳۴۵۶۷۸۹۱"
+                        android:imeOptions="actionNext"
+                        android:importantForAutofill="no"
+                        android:inputType="number"
+                        android:maxLength="10"
+                        android:maxLines="1"
+                        android:paddingLeft="16dp"
+                        android:paddingRight="16dp"
+                        android:textColor="#FFFFFF"
+                        android:textColorHint="#4F6079"
+                        android:textDirection="ltr"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:lineSpacingExtra="2dp"
+                        android:text="کد ۱۰ رقمی شناسه صنفی که روی پروانه کسب درج شده است؛ فقط عدد و با رقم ۱ تا ۹ شروع می‌شود. نمونه: ۱۲۳۴۵۶۷۸۹۱"
+                        android:textColor="#6F83A3"
+                        android:textSize="11.5sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="شماره پروانه کسب"
+                        android:textColor="#C7D4E8"
+                        android:textSize="13sp" />
+
+                    <EditText
+                        android:id="@+id/licenseNumberInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_input"
+                        android:digits="0123456789۰۱۲۳۴۵۶۷۸۹"
+                        android:gravity="start|center_vertical"
+                        android:hint="نمونه: ۱۲۳۴۵۶"
                         android:imeOptions="actionDone"
                         android:importantForAutofill="no"
                         android:inputType="number"
@@ -349,6 +416,15 @@
                         android:textColorHint="#4F6079"
                         android:textDirection="ltr"
                         android:textSize="15sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:lineSpacingExtra="2dp"
+                        android:text="شماره پروانه کسب اتحادیه؛ ۵ تا ۱۰ رقم، فقط عدد و با رقم ۱ تا ۹ شروع می‌شود. نمونه: ۱۲۳۴۵۶"
+                        android:textColor="#6F83A3"
+                        android:textSize="11.5sp" />
 
                     <TextView
                         android:id="@+id/signupError"
