@@ -11,7 +11,6 @@ import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ProgressBar
-import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
@@ -20,14 +19,15 @@ import org.json.JSONObject
 import java.util.concurrent.Executors
 
 /**
- * Native first screen of the AutoTrade app: login / signup with a mobile
- * number and a one-time code (OTP) from https://autotrade.site.je. No web page
- * is loaded here. After a successful login the token is stored and the app UI
- * (MainActivity) opens directly.
+ * Native first screen of the AutoTrade app.
+ * First the user picks the account type (dealer or customer); the two panels
+ * and accounts are fully separate. Login and signup use a mobile number and an
+ * SMS one-time code sent by the live server. No web page is loaded here.
  */
 class LoginActivity : AppCompatActivity() {
 
-    private enum class Step { PHONE, CODE, SIGNUP }
+    private enum class Step { ROLE, PHONE, CODE, SIGNUP, DONE }
+    private enum class Role { DEALER, CUSTOMER }
     private enum class Mode { LOGIN, SIGNUP }
 
     private val main = Handler(Looper.getMainLooper())
@@ -37,41 +37,48 @@ class LoginActivity : AppCompatActivity() {
     private lateinit var scroll: ScrollView
     private lateinit var formTitle: TextView
     private lateinit var formSubtitle: TextView
+    private lateinit var stepRole: View
     private lateinit var stepPhone: View
     private lateinit var stepCode: View
     private lateinit var stepSignup: View
+    private lateinit var roleDealerBtn: Button
+    private lateinit var roleCustomerBtn: Button
     private lateinit var phoneInput: EditText
     private lateinit var phoneError: TextView
     private lateinit var getCodeBtn: Button
     private lateinit var codeSentTo: TextView
     private lateinit var codeInput: EditText
-    private lateinit var testCodeNote: TextView
     private lateinit var codeError: TextView
     private lateinit var verifyBtn: Button
     private lateinit var resendBtn: TextView
     private lateinit var changePhoneBtn: TextView
     private lateinit var signupForm: View
+    private lateinit var customerSignupForm: View
     private lateinit var signupDone: View
     private lateinit var dealerNameInput: EditText
     private lateinit var ownerNameInput: EditText
     private lateinit var nationalIdInput: EditText
-    private lateinit var senfCodeInput: EditText
-    private lateinit var cityInput: EditText
-    private lateinit var categoryGroup: RadioGroup
     private lateinit var signupError: TextView
     private lateinit var submitSignupBtn: Button
+    private lateinit var customerNameInput: EditText
+    private lateinit var customerCityInput: EditText
+    private lateinit var customerSignupError: TextView
+    private lateinit var submitCustomerSignupBtn: Button
     private lateinit var signupDoneText: TextView
     private lateinit var backToLoginBtn: Button
     private lateinit var switchPrompt: TextView
     private lateinit var switchModeBtn: TextView
+    private lateinit var changeRoleBtn: TextView
     private lateinit var progress: ProgressBar
 
-    private var step = Step.PHONE
+    private var step = Step.ROLE
+    private var role = Role.DEALER
     private var mode = Mode.LOGIN
     private var phone = ""
     private var resendLeft = 0
     private var signupToken = ""
     private var busy = false
+    private var signupCompleted = false
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -92,42 +99,49 @@ class LoginActivity : AppCompatActivity() {
         scroll = findViewById(R.id.loginRoot)
         formTitle = findViewById(R.id.formTitle)
         formSubtitle = findViewById(R.id.formSubtitle)
+        stepRole = findViewById(R.id.stepRole)
         stepPhone = findViewById(R.id.stepPhone)
         stepCode = findViewById(R.id.stepCode)
         stepSignup = findViewById(R.id.stepSignup)
+        roleDealerBtn = findViewById(R.id.roleDealerBtn)
+        roleCustomerBtn = findViewById(R.id.roleCustomerBtn)
         phoneInput = findViewById(R.id.phoneInput)
         phoneError = findViewById(R.id.phoneError)
         getCodeBtn = findViewById(R.id.getCodeBtn)
         codeSentTo = findViewById(R.id.codeSentTo)
         codeInput = findViewById(R.id.codeInput)
-        testCodeNote = findViewById(R.id.testCodeNote)
         codeError = findViewById(R.id.codeError)
         verifyBtn = findViewById(R.id.verifyBtn)
         resendBtn = findViewById(R.id.resendBtn)
         changePhoneBtn = findViewById(R.id.changePhoneBtn)
         signupForm = findViewById(R.id.signupForm)
+        customerSignupForm = findViewById(R.id.customerSignupForm)
         signupDone = findViewById(R.id.signupDone)
         dealerNameInput = findViewById(R.id.dealerNameInput)
         ownerNameInput = findViewById(R.id.ownerNameInput)
         nationalIdInput = findViewById(R.id.nationalIdInput)
-        senfCodeInput = findViewById(R.id.senfCodeInput)
-        cityInput = findViewById(R.id.cityInput)
-        categoryGroup = findViewById(R.id.categoryGroup)
         signupError = findViewById(R.id.signupError)
         submitSignupBtn = findViewById(R.id.submitSignupBtn)
+        customerNameInput = findViewById(R.id.customerNameInput)
+        customerCityInput = findViewById(R.id.customerCityInput)
+        customerSignupError = findViewById(R.id.customerSignupError)
+        submitCustomerSignupBtn = findViewById(R.id.submitCustomerSignupBtn)
         signupDoneText = findViewById(R.id.signupDoneText)
         backToLoginBtn = findViewById(R.id.backToLoginBtn)
         switchPrompt = findViewById(R.id.switchPrompt)
         switchModeBtn = findViewById(R.id.switchModeBtn)
+        changeRoleBtn = findViewById(R.id.changeRoleBtn)
         progress = findViewById(R.id.loginProgress)
 
         applyFonts(findViewById(android.R.id.content))
         bold(
             findViewById(R.id.brandTitle),
-            formTitle, getCodeBtn, verifyBtn, submitSignupBtn, backToLoginBtn,
-            switchModeBtn, resendBtn
+            formTitle, getCodeBtn, verifyBtn, submitSignupBtn, submitCustomerSignupBtn,
+            roleDealerBtn, roleCustomerBtn, backToLoginBtn, switchModeBtn, resendBtn
         )
 
+        roleDealerBtn.setOnClickListener { chooseRole(Role.DEALER, true) }
+        roleCustomerBtn.setOnClickListener { chooseRole(Role.CUSTOMER, true) }
         getCodeBtn.setOnClickListener { requestCode() }
         verifyBtn.setOnClickListener { verifyCode() }
         resendBtn.setOnClickListener {
@@ -138,11 +152,18 @@ class LoginActivity : AppCompatActivity() {
             mode = if (mode == Mode.LOGIN) Mode.SIGNUP else Mode.LOGIN
             resetToPhone()
         }
+        changeRoleBtn.setOnClickListener {
+            main.removeCallbacks(ticker)
+            resendLeft = 0
+            signupToken = ""
+            showStep(Step.ROLE)
+        }
         backToLoginBtn.setOnClickListener {
             mode = Mode.LOGIN
             resetToPhone()
         }
-        submitSignupBtn.setOnClickListener { submitSignup() }
+        submitSignupBtn.setOnClickListener { submitDealerSignup() }
+        submitCustomerSignupBtn.setOnClickListener { submitCustomerSignup() }
         phoneInput.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE) {
                 requestCode()
@@ -155,11 +176,13 @@ class LoginActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (busy) return
-                if (step == Step.PHONE) {
-                    isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
-                } else {
-                    resetToPhone()
+                when (step) {
+                    Step.ROLE -> {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                    }
+                    Step.PHONE -> showStep(Step.ROLE)
+                    else -> resetToPhone()
                 }
             }
         })
@@ -193,6 +216,15 @@ class LoginActivity : AppCompatActivity() {
         finish()
     }
 
+    // ==================== ROLE ====================
+    private fun chooseRole(r: Role, login: Boolean) {
+        role = r
+        mode = if (login) Mode.LOGIN else Mode.SIGNUP
+        showStep(Step.PHONE)
+    }
+
+    private fun isCustomer(): Boolean = role == Role.CUSTOMER
+
     // ==================== PHONE ====================
     private fun requestCode() {
         if (busy) return
@@ -210,27 +242,15 @@ class LoginActivity : AppCompatActivity() {
         phoneError.visibility = View.INVISIBLE
         codeError.visibility = View.GONE
         setBusy(true)
-        apiCall({ ApiClient.postJson("/api/auth/otp/request", JSONObject().put("phone", targetPhone)) }) { res ->
+        val payload = JSONObject().put("phone", targetPhone).put("role", if (isCustomer()) "customer" else "dealer")
+        apiCall({ ApiClient.postJson("/api/auth/otp/request", payload) }) { res ->
             setBusy(false)
             val data = parse(res.body)
             if (res.status == 200 && data != null && data.optBoolean("ok")) {
                 resendLeft = data.optInt("resendIn", 60).coerceAtLeast(15)
                 codeInput.setText("")
-                val testCode = data.optString("testCode")
-                if (testCode.isNotEmpty()) {
-                    codeInput.setText(testCode)
-                    codeInput.setSelection(codeInput.text.length)
-                    testCodeNote.text = "کد آزمایشی: $testCode — ارسال پیامک هنوز فعال نیست."
-                    testCodeNote.visibility = View.VISIBLE
-                } else {
-                    testCodeNote.visibility = View.GONE
-                }
                 val masked = data.optString("maskedPhone", targetPhone)
-                codeSentTo.text = if (testCode.isNotEmpty()) {
-                    "کد ۶ رقمی برای شماره $masked ساخته شد. آن را وارد کنید."
-                } else {
-                    "کد ۶ رقمی به شماره $masked پیامک شد. آن را وارد کنید."
-                }
+                codeSentTo.text = "کد ۶ رقمی به شماره $masked پیامک شد. آن را وارد کنید."
                 showStep(Step.CODE)
                 main.removeCallbacks(ticker)
                 updateResend()
@@ -268,18 +288,31 @@ class LoginActivity : AppCompatActivity() {
         }
         codeError.visibility = View.GONE
         setBusy(true)
-        apiCall({
-            ApiClient.postJson("/api/auth/otp/verify", JSONObject().put("phone", phone).put("code", code))
-        }) { res ->
+        val payload = JSONObject()
+            .put("phone", phone)
+            .put("code", code)
+            .put("role", if (isCustomer()) "customer" else "dealer")
+        apiCall({ ApiClient.postJson("/api/auth/otp/verify", payload) }) { res ->
             setBusy(false)
             val data = parse(res.body)
             if (res.status == 200 && data != null && data.optBoolean("ok")) {
                 val token = data.optString("token")
-                val dealer = data.optJSONObject("dealer")
-                if (token.isNotEmpty() && dealer != null) {
-                    SessionStore.save(this, token, dealer)
-                    goToApp()
-                    return@apiCall
+                if (token.isNotEmpty()) {
+                    if (isCustomer()) {
+                        val customer = data.optJSONObject("customer")
+                        if (customer != null) {
+                            SessionStore.save(this, token, "customer", customer)
+                            goToApp()
+                            return@apiCall
+                        }
+                    } else {
+                        val dealer = data.optJSONObject("dealer")
+                        if (dealer != null) {
+                            SessionStore.save(this, token, "dealer", dealer)
+                            goToApp()
+                            return@apiCall
+                        }
+                    }
                 }
                 val st = data.optString("signupToken")
                 if (st.isNotEmpty()) {
@@ -295,40 +328,44 @@ class LoginActivity : AppCompatActivity() {
 
     // ==================== SIGNUP ====================
     private fun openSignup() {
-        signupForm.visibility = View.VISIBLE
+        signupForm.visibility = if (isCustomer()) View.GONE else View.VISIBLE
+        customerSignupForm.visibility = if (isCustomer()) View.VISIBLE else View.GONE
         signupDone.visibility = View.GONE
         signupError.visibility = View.GONE
-        dealerNameInput.setText("")
-        ownerNameInput.setText("")
-        nationalIdInput.setText("")
-        senfCodeInput.setText("")
-        cityInput.setText("مشهد")
-        categoryGroup.check(R.id.rbShowroom)
+        customerSignupError.visibility = View.GONE
+        signupCompleted = false
+        if (isCustomer()) {
+            customerNameInput.setText("")
+            customerCityInput.setText("")
+        } else {
+            dealerNameInput.setText("")
+            ownerNameInput.setText("")
+            nationalIdInput.setText("")
+        }
         showStep(Step.SIGNUP)
-        formTitle.text = "تکمیل ثبت‌نام نمایشگاه"
-        formSubtitle.text = "شماره موبایل شما تایید شد. اطلاعات نمایشگاه را وارد کنید تا ثبت‌نام شما بررسی شود."
+        if (isCustomer()) {
+            formTitle.text = "تکمیل ثبت‌نام مشتری"
+            formSubtitle.text = "شماره موبایل شما تایید شد. نام خود را وارد کنید تا حساب مشتری ساخته شود."
+        } else {
+            formTitle.text = "تکمیل ثبت‌نام نمایشگاه"
+            formSubtitle.text = "شماره موبایل شما تایید شد. اطلاعات نمایشگاه را وارد کنید تا برای تأیید مدیر ارسال شود."
+        }
     }
 
-    private fun submitSignup() {
+    private fun submitDealerSignup() {
         if (busy) return
         val dealerName = dealerNameInput.text.toString().trim()
         val ownerName = ownerNameInput.text.toString().trim()
         val nationalId = toEnglishDigits(nationalIdInput.text.toString()).trim()
-        val senfCode = toEnglishDigits(senfCodeInput.text.toString()).trim()
-        val city = cityInput.text.toString().trim().ifEmpty { "مشهد" }
-        val category = if (categoryGroup.checkedRadioButtonId == R.id.rbWholesale) "پخش‌داری" else "نمایشگاه خودرو"
-
         val err = when {
             signupToken.isEmpty() -> "زمان تایید شماره موبایل به پایان رسیده است؛ دوباره کد تایید بگیرید."
             dealerName.length < 3 -> "نام نمایشگاه را کامل وارد کنید."
             ownerName.length < 3 -> "نام و نام خانوادگی مالک را وارد کنید."
             !isValidNationalId(nationalId) -> "کد ملی نامعتبر است؛ باید ۱۰ رقم با رقم کنترلی صحیح باشد."
-            !isValidSenfCode(senfCode) -> "شماره پروانه کسب نامعتبر است؛ باید ۱۰ تا ۱۲ رقم بدون صفر ابتدایی باشد."
-            !city.contains("مشهد") -> "فقط نمایشگاه‌های شهر مشهد پذیرفته می‌شوند."
             else -> ""
         }
         if (err.isNotEmpty()) {
-            showSignupError(err)
+            showSignupError(signupError, err)
             return
         }
         signupError.visibility = View.GONE
@@ -337,36 +374,66 @@ class LoginActivity : AppCompatActivity() {
             .put("dealerName", dealerName)
             .put("ownerName", ownerName)
             .put("country", "ایران")
-            .put("city", city)
-            .put("licenseCategory", category)
+            .put("city", "مشهد")
             .put("address", "")
             .put("dealerPhone", "")
             .put("nationalId", nationalId)
             .put("phone", phone)
-            .put("senfCode", senfCode)
             .put("signupToken", signupToken)
         apiCall({ ApiClient.postJson("/api/auth/register", payload) }) { res ->
             setBusy(false)
             val data = parse(res.body)
             if ((res.status == 200 || res.status == 201) && data != null && data.optBoolean("ok")) {
+                signupCompleted = true
+                signupForm.visibility = View.GONE
+                customerSignupForm.visibility = View.GONE
+                signupDone.visibility = View.VISIBLE
+                showStep(Step.DONE)
+                formTitle.text = "ثبت‌نام انجام شد"
+                formSubtitle.text = "درخواست ثبت‌نام نمایشگاه شما دریافت شد."
+                val msg = data.optString("message").takeIf { it.isNotEmpty() }
+                    ?: "ثبت‌نام ثبت شد و در انتظار تأیید مدیر است."
+                signupDoneText.text = "$msg\n\nپس از تأیید مدیر، با همین شماره موبایل و کد تایید وارد پنل نمایشگاه‌دار شوید."
+            } else {
+                val msg = data?.optString("error")?.takeIf { it.isNotEmpty() } ?: networkError(res.status)
+                showSignupError(signupError, msg)
+            }
+        }
+    }
+
+    private fun submitCustomerSignup() {
+        if (busy) return
+        val name = customerNameInput.text.toString().trim()
+        val city = customerCityInput.text.toString().trim()
+        val err = when {
+            signupToken.isEmpty() -> "زمان تایید شماره موبایل به پایان رسیده است؛ دوباره کد تایید بگیرید."
+            name.length < 2 -> "نام و نام خانوادگی را وارد کنید."
+            else -> ""
+        }
+        if (err.isNotEmpty()) {
+            showSignupError(customerSignupError, err)
+            return
+        }
+        customerSignupError.visibility = View.GONE
+        setBusy(true)
+        val payload = JSONObject()
+            .put("name", name)
+            .put("city", city)
+            .put("signupToken", signupToken)
+        apiCall({ ApiClient.postJson("/api/auth/customer/register", payload) }) { res ->
+            setBusy(false)
+            val data = parse(res.body)
+            if ((res.status == 200 || res.status == 201) && data != null && data.optBoolean("ok")) {
                 val token = data.optString("token")
-                val dealer = data.optJSONObject("dealer")
-                if (token.isNotEmpty() && dealer != null) {
-                    SessionStore.save(this, token, dealer)
+                val customer = data.optJSONObject("customer")
+                if (token.isNotEmpty() && customer != null) {
+                    SessionStore.save(this, token, "customer", customer)
                     goToApp()
                     return@apiCall
                 }
-                signupForm.visibility = View.GONE
-                signupDone.visibility = View.VISIBLE
-                formTitle.text = "ثبت‌نام انجام شد"
-                formSubtitle.text = "درخواست ثبت‌نام شما دریافت شد."
-                val msg = data.optString("message").takeIf { it.isNotEmpty() }
-                    ?: "ثبت‌نام ثبت شد و در انتظار تأیید مدیر است."
-                signupDoneText.text = msg + "\n\nپس از تأیید، با همین شماره موبایل و کد تایید وارد شوید."
-            } else {
-                val msg = data?.optString("error")?.takeIf { it.isNotEmpty() } ?: networkError(res.status)
-                showSignupError(msg)
             }
+            val msg = data?.optString("error")?.takeIf { it.isNotEmpty() } ?: networkError(res.status)
+            showSignupError(customerSignupError, msg)
         }
     }
 
@@ -375,34 +442,48 @@ class LoginActivity : AppCompatActivity() {
         main.removeCallbacks(ticker)
         resendLeft = 0
         signupToken = ""
+        signupCompleted = false
         codeError.visibility = View.GONE
         phoneError.visibility = View.INVISIBLE
-        testCodeNote.visibility = View.GONE
         showStep(Step.PHONE)
     }
 
     private fun showStep(s: Step) {
         step = s
+        stepRole.visibility = if (s == Step.ROLE) View.VISIBLE else View.GONE
         stepPhone.visibility = if (s == Step.PHONE) View.VISIBLE else View.GONE
         stepCode.visibility = if (s == Step.CODE) View.VISIBLE else View.GONE
-        stepSignup.visibility = if (s == Step.SIGNUP) View.VISIBLE else View.GONE
-        if (s == Step.PHONE) updateModeUi()
-        if (s == Step.CODE) {
-            formTitle.text = "کد تایید را وارد کنید"
-            formSubtitle.text = "کد ۶ رقمی که برای شما ارسال شد را وارد کنید."
+        stepSignup.visibility = if (s == Step.SIGNUP || s == Step.DONE) View.VISIBLE else View.GONE
+        if (s == Step.SIGNUP || s == Step.DONE) {
+            signupForm.visibility = if (s == Step.DONE || isCustomer()) View.GONE else View.VISIBLE
+            customerSignupForm.visibility = if (s == Step.DONE || !isCustomer()) View.GONE else View.VISIBLE
+            signupDone.visibility = if (s == Step.DONE) View.VISIBLE else View.GONE
+        }
+        when (s) {
+            Step.ROLE -> {
+                formTitle.text = "نمایشگاه‌دار هستید یا مشتری؟"
+                formSubtitle.text = "حساب و پنل هر گروه جداست. نوع حساب خود را انتخاب کنید."
+            }
+            Step.PHONE -> updateModeUi()
+            Step.CODE -> {
+                formTitle.text = "کد تایید را وارد کنید"
+                formSubtitle.text = "کد ۶ رقمی که برای شما پیامک شد را وارد کنید."
+            }
+            else -> {}
         }
         scroll.post { scroll.scrollTo(0, 0) }
     }
 
     private fun updateModeUi() {
+        val panel = if (isCustomer()) "مشتری" else "نمایشگاه‌دار"
         if (mode == Mode.LOGIN) {
-            formTitle.text = "ورود به حساب نمایشگاه‌دار"
-            formSubtitle.text = "شماره موبایل خود را وارد کنید تا کد تایید برایتان پیامک شود."
+            formTitle.text = "ورود به پنل $panel"
+            formSubtitle.text = "شماره موبایل خود را وارد کنید تا کد تایید برایتان پیامک شود. اگر حساب ندارید، همان‌جا ثبت‌نام کنید."
             getCodeBtn.text = "دریافت کد تایید"
-            switchPrompt.text = "حساب نمایشگاه‌دار ندارید؟"
-            switchModeBtn.text = "ثبت‌نام نمایشگاه"
+            switchPrompt.text = "حساب $panel ندارید؟"
+            switchModeBtn.text = "ثبت‌نام"
         } else {
-            formTitle.text = "ثبت‌نام نمایشگاه‌دار"
+            formTitle.text = "ثبت‌نام $panel"
             formSubtitle.text = "برای شروع ثبت‌نام، شماره موبایل خود را وارد کنید تا کد تایید برایتان پیامک شود."
             getCodeBtn.text = "دریافت کد ثبت‌نام"
             switchPrompt.text = "قبلاً ثبت‌نام کرده‌اید؟"
@@ -428,9 +509,11 @@ class LoginActivity : AppCompatActivity() {
         getCodeBtn.isEnabled = !b
         verifyBtn.isEnabled = !b
         submitSignupBtn.isEnabled = !b
+        submitCustomerSignupBtn.isEnabled = !b
         getCodeBtn.alpha = if (b) 0.6f else 1f
         verifyBtn.alpha = if (b) 0.6f else 1f
         submitSignupBtn.alpha = if (b) 0.6f else 1f
+        submitCustomerSignupBtn.alpha = if (b) 0.6f else 1f
         updateResend()
     }
 
@@ -444,9 +527,9 @@ class LoginActivity : AppCompatActivity() {
         codeError.visibility = View.VISIBLE
     }
 
-    private fun showSignupError(msg: String) {
-        signupError.text = msg
-        signupError.visibility = View.VISIBLE
+    private fun showSignupError(el: TextView, msg: String) {
+        el.text = msg
+        el.visibility = View.VISIBLE
     }
 
     private fun networkError(status: Int): String {
@@ -514,14 +597,6 @@ class LoginActivity : AppCompatActivity() {
         val rem = sum % 11
         val check = s[9] - '0'
         return if (rem < 2) check == rem else check == 11 - rem
-    }
-
-    private fun isValidSenfCode(raw: String): Boolean {
-        val s = toEnglishDigits(raw).trim()
-        if (!Regex("^\\d{10,12}$").matches(s)) return false
-        if (s.startsWith("0")) return false
-        if (Regex("^(\\d)\\1+$").matches(s)) return false
-        return s != "1234567890" && s != "123456789012" && s != "9876543210"
     }
 
     // ==================== FONTS ====================
