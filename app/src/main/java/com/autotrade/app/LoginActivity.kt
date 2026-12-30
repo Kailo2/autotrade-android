@@ -58,6 +58,8 @@ class LoginActivity : AppCompatActivity() {
     private lateinit var dealerNameInput: EditText
     private lateinit var ownerNameInput: EditText
     private lateinit var nationalIdInput: EditText
+    private lateinit var senfCodeInput: EditText
+    private lateinit var licenseNumberInput: EditText
     private lateinit var signupError: TextView
     private lateinit var submitSignupBtn: Button
     private lateinit var customerNameInput: EditText
@@ -120,6 +122,8 @@ class LoginActivity : AppCompatActivity() {
         dealerNameInput = findViewById(R.id.dealerNameInput)
         ownerNameInput = findViewById(R.id.ownerNameInput)
         nationalIdInput = findViewById(R.id.nationalIdInput)
+        senfCodeInput = findViewById(R.id.senfCodeInput)
+        licenseNumberInput = findViewById(R.id.licenseNumberInput)
         signupError = findViewById(R.id.signupError)
         submitSignupBtn = findViewById(R.id.submitSignupBtn)
         customerNameInput = findViewById(R.id.customerNameInput)
@@ -341,6 +345,8 @@ class LoginActivity : AppCompatActivity() {
             dealerNameInput.setText("")
             ownerNameInput.setText("")
             nationalIdInput.setText("")
+            senfCodeInput.setText("")
+            licenseNumberInput.setText("")
         }
         showStep(Step.SIGNUP)
         if (isCustomer()) {
@@ -357,11 +363,15 @@ class LoginActivity : AppCompatActivity() {
         val dealerName = dealerNameInput.text.toString().trim()
         val ownerName = ownerNameInput.text.toString().trim()
         val nationalId = toEnglishDigits(nationalIdInput.text.toString()).trim()
+        val senfCode = toEnglishDigits(senfCodeInput.text.toString()).replace(Regex("[\\s-]"), "").trim()
+        val licenseNumber = toEnglishDigits(licenseNumberInput.text.toString()).replace(Regex("[\\s-]"), "").trim()
         val err = when {
             signupToken.isEmpty() -> "زمان تایید شماره موبایل به پایان رسیده است؛ دوباره کد تایید بگیرید."
             dealerName.length < 3 -> "نام نمایشگاه را کامل وارد کنید."
             ownerName.length < 3 -> "نام و نام خانوادگی مالک را وارد کنید."
             !isValidNationalId(nationalId) -> "کد ملی نامعتبر است؛ باید ۱۰ رقم با رقم کنترلی صحیح باشد."
+            !isValidSenfCode(senfCode) -> "کد اصناف نامعتبر است؛ باید ۱۰ رقم باشد و با رقم ۱ تا ۹ شروع شود (مثال: ۱۲۳۴۵۶۷۸۹۱)."
+            !isValidLicenseNumber(licenseNumber) -> "شماره پروانه کسب نامعتبر است؛ باید ۵ تا ۱۰ رقم باشد و با رقم ۱ تا ۹ شروع شود (مثال: ۱۲۳۴۵۶)."
             else -> ""
         }
         if (err.isNotEmpty()) {
@@ -378,6 +388,8 @@ class LoginActivity : AppCompatActivity() {
             .put("address", "")
             .put("dealerPhone", "")
             .put("nationalId", nationalId)
+            .put("senfCode", senfCode)
+            .put("licenseNumber", licenseNumber)
             .put("phone", phone)
             .put("signupToken", signupToken)
         apiCall({ ApiClient.postJson("/api/auth/register", payload) }) { res ->
@@ -587,6 +599,12 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun isValidPhone(p: String): Boolean = Regex("^09\\d{9}$").matches(p)
+
+    // Iranian guild code (کد اصناف / شناسه صنفی): exactly 10 digits, first digit 1-9. Format check only.
+    private fun isValidSenfCode(code: String): Boolean = Regex("^[1-9]\\d{9}$").matches(code)
+
+    // Iranian business license number (شماره پروانه کسب): 5 to 10 digits, first digit 1-9. Format check only.
+    private fun isValidLicenseNumber(num: String): Boolean = Regex("^[1-9]\\d{4,9}$").matches(num)
 
     private fun isValidNationalId(raw: String): Boolean {
         val s = toEnglishDigits(raw).trim()
